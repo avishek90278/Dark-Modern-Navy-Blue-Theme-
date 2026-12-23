@@ -1,4 +1,22 @@
 export type WorkFilter = "all" | "web" | "ai" | "mobile";
+export type AccentMood = "ice" | "brass" | "crimson";
+
+export const PORTRAIT_NOTES = [
+  "Bangladesh Navy · EN-1",
+  "Sreepur, Magura · BD",
+  "Marine Electrical × Web",
+];
+
+export const MARQUEE_ITEMS = [
+  "Bangladesh Navy · EN-1",
+  "Marine Electrical Technology",
+  "Next.js & React",
+  "Progressive Web Apps",
+  "Groq & You.com AI",
+  "Kotlin Android",
+  "WordPress & Shopify",
+  "Vercel Edge",
+];
 
 export interface Project {
   id: string;

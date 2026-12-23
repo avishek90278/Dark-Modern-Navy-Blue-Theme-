@@ -1,6 +1,11 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import type { AccentMood } from "@/data/portfolio";
+
+interface SilkFieldProps {
+  mood: AccentMood;
+}
 
 const VERT = `
   attribute vec2 a_pos;
@@ -9,7 +14,7 @@ const VERT = `
   }
 `;
 
-// Native-Retina volumetric dark silk & optical caustic shader — sharp at 4K/5K
+// Native-Retina volumetric dark silk shader — live-morphs across AccentMoods
 const FRAG = `
   precision highp float;
   uniform vec2 u_res;
@@ -18,6 +23,10 @@ const FRAG = `
   uniform float u_scroll;
   uniform vec2 u_ripple;
   uniform float u_rippleAge;
+  uniform vec3 u_base;
+  uniform vec3 u_mid;
+  uniform vec3 u_accent;
+  uniform vec3 u_warm;
 
   float hash(vec2 p) {
     return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
@@ -53,14 +62,14 @@ const FRAG = `
 
     vec2 m = (u_mouse - 0.5) * vec2(aspect, 1.0);
     float md = length(p - m);
-    float cursorPull = exp(-md * md * 3.2) * 0.22;
+    float cursorPull = exp(-md * md * 3.0) * 0.24;
 
     vec2 rp = (u_ripple - 0.5) * vec2(aspect, 1.0);
     float rd = length(p - rp);
     float rippleWave =
-      sin((rd - u_rippleAge * 0.9) * 26.0) *
-      exp(-abs(rd - u_rippleAge * 0.9) * 8.0) *
-      exp(-u_rippleAge * 1.15);
+      sin((rd - u_rippleAge * 0.95) * 26.0) *
+      exp(-abs(rd - u_rippleAge * 0.95) * 7.8) *
+      exp(-u_rippleAge * 1.1);
 
     float t = u_time * 0.14;
     vec2 q = vec2(
@@ -69,35 +78,57 @@ const FRAG = `
     );
     vec2 r = vec2(
       fbm(p * 1.9 + q * 1.6 + (p - m) * cursorPull + vec2(1.7, 9.2) + t * 0.4),
-      fbm(p * 1.85 + q * 1.5 + rippleWave * 0.14 + vec2(8.3, 2.8) - t * 0.3)
+      fbm(p * 1.85 + q * 1.5 + rippleWave * 0.16 + vec2(8.3, 2.8) - t * 0.3)
     );
     float f = fbm(p * 1.65 + r * 1.35);
 
-    // Subtle luxury silk ridge highlights
     float ridge = smoothstep(0.42, 0.88, f);
     float glint = pow(clamp(f, 0.0, 1.0), 4.0);
-    float cursorGlow = exp(-md * md * 4.2) * 0.16;
+    float cursorGlow = exp(-md * md * 4.0) * 0.18;
 
-    // Deep midnight obsidian-navy palette with restrained ice-cyan & brass gleam
-    vec3 base = vec3(0.019, 0.029, 0.052);
-    vec3 mid = vec3(0.038, 0.072, 0.125);
-    vec3 ice = vec3(0.46, 0.80, 1.0);
-    vec3 brass = vec3(0.92, 0.71, 0.42);
+    vec3 col = mix(u_base, u_mid, ridge * 0.96);
+    col += u_accent * (glint * 0.25 + cursorGlow * 0.55 + max(rippleWave, 0.0) * 0.22);
+    col += u_warm * (pow(clamp(r.x, 0.0, 1.0), 5.0) * 0.15 + max(rippleWave, 0.0) * 0.09);
 
-    vec3 col = mix(base, mid, ridge * 0.95);
-    col += ice * (glint * 0.24 + cursorGlow * 0.55 + max(rippleWave, 0.0) * 0.18);
-    col += brass * (pow(clamp(r.x, 0.0, 1.0), 5.0) * 0.14 + max(rippleWave, 0.0) * 0.09);
-
-    // Calm vignette fading smoothly into the #05080f page canvas
-    float vig = smoothstep(1.35, 0.15, length(p * vec2(0.82, 1.0)));
-    col = mix(vec3(0.019, 0.029, 0.052), col, vig);
+    float vig = smoothstep(1.38, 0.12, length(p * vec2(0.82, 1.0)));
+    col = mix(u_base, col, vig);
 
     gl_FragColor = vec4(col, 1.0);
   }
 `;
 
-export function SilkField() {
+function moodPalette(mood: AccentMood) {
+  if (mood === "brass") {
+    return {
+      base: [0.028, 0.024, 0.018],
+      mid: [0.078, 0.056, 0.032],
+      accent: [0.95, 0.73, 0.41],
+      warm: [0.46, 0.8, 1.0],
+    };
+  }
+  if (mood === "crimson") {
+    return {
+      base: [0.028, 0.014, 0.018],
+      mid: [0.092, 0.028, 0.04],
+      accent: [0.9, 0.3, 0.32],
+      warm: [0.96, 0.68, 0.46],
+    };
+  }
+  return {
+    base: [0.019, 0.029, 0.052],
+    mid: [0.038, 0.072, 0.125],
+    accent: [0.46, 0.8, 1.0],
+    warm: [0.92, 0.71, 0.42],
+  };
+}
+
+export function SilkField({ mood }: SilkFieldProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const moodRef = useRef<AccentMood>(mood);
+
+  useEffect(() => {
+    moodRef.current = mood;
+  }, [mood]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -116,6 +147,9 @@ export function SilkField() {
     let rippleY = 0.5;
     let rippleStart = -10;
     let rafId = 0;
+
+    // Smoothly lerped shader palette for silky mood morphing
+    const cur = moodPalette(moodRef.current);
 
     const onMove = (e: PointerEvent) => {
       targetX = e.clientX / Math.max(1, window.innerWidth);
@@ -187,13 +221,28 @@ export function SilkField() {
         const uScroll = gl.getUniformLocation(prog, "u_scroll");
         const uRipple = gl.getUniformLocation(prog, "u_ripple");
         const uRippleAge = gl.getUniformLocation(prog, "u_rippleAge");
+        const uBase = gl.getUniformLocation(prog, "u_base");
+        const uMid = gl.getUniformLocation(prog, "u_mid");
+        const uAccent = gl.getUniformLocation(prog, "u_accent");
+        const uWarm = gl.getUniformLocation(prog, "u_warm");
+
+        const lerpVec = (a: number[], b: number[], k: number) => {
+          a[0] += (b[0] - a[0]) * k;
+          a[1] += (b[1] - a[1]) * k;
+          a[2] += (b[2] - a[2]) * k;
+        };
 
         const render = (now: number) => {
           const t = prefersReduced ? 1.5 : now / 1000;
           mouseX += (targetX - mouseX) * 0.055;
           mouseY += (targetY - mouseY) * 0.055;
 
-          // Pause GPU drawing once scrolled completely past hero
+          const targetPal = moodPalette(moodRef.current);
+          lerpVec(cur.base, targetPal.base, 0.06);
+          lerpVec(cur.mid, targetPal.mid, 0.06);
+          lerpVec(cur.accent, targetPal.accent, 0.06);
+          lerpVec(cur.warm, targetPal.warm, 0.06);
+
           if (window.scrollY < window.innerHeight * 1.15) {
             gl.uniform2f(uRes, canvas.width, canvas.height);
             gl.uniform1f(uTime, t);
@@ -201,6 +250,10 @@ export function SilkField() {
             gl.uniform1f(uScroll, scrollNorm);
             gl.uniform2f(uRipple, rippleX, rippleY);
             gl.uniform1f(uRippleAge, Math.max(0, t - rippleStart));
+            gl.uniform3fv(uBase, cur.base);
+            gl.uniform3fv(uMid, cur.mid);
+            gl.uniform3fv(uAccent, cur.accent);
+            gl.uniform3fv(uWarm, cur.warm);
             gl.drawArrays(gl.TRIANGLES, 0, 6);
           }
 
@@ -218,7 +271,6 @@ export function SilkField() {
       }
     }
 
-    // Minimal Canvas2D fallback if WebGL is disabled
     const ctx = canvas.getContext("2d");
     if (ctx) {
       const g = ctx.createRadialGradient(

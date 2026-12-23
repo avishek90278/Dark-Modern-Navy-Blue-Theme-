@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Lenis from "lenis";
 import {
   ArrowDown,
@@ -15,15 +15,19 @@ import {
 import {
   EXPERIENCE,
   OFF_DUTY,
+  PORTRAIT_NOTES,
   PROFILE,
   PROJECTS,
   SKILLS,
+  type AccentMood,
   type Project,
   type WorkFilter,
 } from "@/data/portfolio";
 import { SilkField } from "./SilkField";
 import { MagneticButton } from "./MagneticButton";
 import { ManifestoReveal } from "./ManifestoReveal";
+import { VelocityMarquee } from "./VelocityMarquee";
+import { CommandLauncher } from "./CommandLauncher";
 
 const FILTERS: { id: WorkFilter; label: string }[] = [
   { id: "all", label: "All" },
@@ -32,17 +36,35 @@ const FILTERS: { id: WorkFilter; label: string }[] = [
   { id: "mobile", label: "Mobile" },
 ];
 
+const RING_R = 16;
+const RING_C = 2 * Math.PI * RING_R;
+
 export function PortfolioApp() {
   const [scrolled, setScrolled] = useState(false);
   const [scrollPct, setScrollPct] = useState(0);
   const [bstTime, setBstTime] = useState("--:--");
   const [heroParallax, setHeroParallax] = useState(0);
 
+  // Subtle interactive state
+  const [mood, setMood] = useState<AccentMood>("ice");
+  const [cmdOpen, setCmdOpen] = useState(false);
+  const [soundOn, setSoundOn] = useState(false);
+  const [bengali, setBengali] = useState(false);
+  const [noteIdx, setNoteIdx] = useState(0);
+  const [toast, setToast] = useState<string | null>(null);
+
+  // 3D portrait tilt & sheen
+  const [tilt, setTilt] = useState({ rx: 0, ry: 0, mx: 50, my: 35 });
+
+  // Works state
   const [filter, setFilter] = useState<WorkFilter>("all");
   const [openProjectId, setOpenProjectId] = useState<string | null>(PROJECTS[0].id);
   const [hoveredProject, setHoveredProject] = useState<Project | null>(null);
   const previewRef = useRef<HTMLDivElement | null>(null);
   const pointerTargetRef = useRef({ x: 0, y: 0, cx: 0, cy: 0 });
+  const spotlightRef = useRef<HTMLDivElement | null>(null);
+  const velocityRef = useRef(0);
+  const audioCtxRef = useRef<AudioContext | null>(null);
 
   const [copied, setCopied] = useState(false);
   const [formState, setFormState] = useState({ name: "", email: "", message: "" });
@@ -50,7 +72,62 @@ export function PortfolioApp() {
 
   const lenisRef = useRef<Lenis | null>(null);
 
-  // Initialize butter-smooth Lenis scrolling (respects reduced motion)
+  const showToast = useCallback((msg: string) => {
+    setToast(msg);
+  }, []);
+
+  useEffect(() => {
+    if (!toast) return;
+    const id = window.setTimeout(() => setToast(null), 2400);
+    return () => window.clearTimeout(id);
+  }, [toast]);
+
+  // Apply live accent mood to document root
+  useEffect(() => {
+    document.documentElement.setAttribute("data-mood", mood);
+  }, [mood]);
+
+  // Optional tiny mechanical click tick (default muted)
+  const playTick = useCallback(() => {
+    if (!soundOn || typeof window === "undefined") return;
+    try {
+      const AC =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      if (!AC) return;
+      if (!audioCtxRef.current) audioCtxRef.current = new AC();
+      const ctx = audioCtxRef.current;
+      if (ctx.state === "suspended") ctx.resume().catch(() => {});
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(720, now);
+      osc.frequency.exponentialRampToValueAtTime(280, now + 0.03);
+      gain.gain.setValueAtTime(0.038, now);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.035);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.04);
+    } catch {
+      // Ignore audio restrictions silently
+    }
+  }, [soundOn]);
+
+  // Global Cmd+K / Ctrl+K shortcut
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setCmdOpen((o) => !o);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  // Initialize Lenis silky scrolling + feed scroll velocity to marquee
   useEffect(() => {
     const prefersReduced =
       window.matchMedia &&
@@ -65,9 +142,14 @@ export function PortfolioApp() {
     });
     lenisRef.current = lenis;
 
+    lenis.on("scroll", (e: { velocity?: number }) => {
+      velocityRef.current = e.velocity ?? 0;
+    });
+
     let rafId = 0;
     const raf = (time: number) => {
       lenis.raf(time);
+      velocityRef.current *= 0.92;
       rafId = requestAnimationFrame(raf);
     };
     rafId = requestAnimationFrame(raf);
@@ -79,7 +161,7 @@ export function PortfolioApp() {
     };
   }, []);
 
-  // Scroll progress + header surface + subtle hero parallax
+  // Scroll progress + header + parallax
   useEffect(() => {
     const onScroll = () => {
       const y = window.scrollY;
@@ -89,14 +171,14 @@ export function PortfolioApp() {
       );
       setScrolled(y > 32);
       setScrollPct(Math.max(0, Math.min(100, (y / docH) * 100)));
-      setHeroParallax(Math.min(120, y * 0.14));
+      setHeroParallax(Math.min(100, y * 0.12));
     };
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  // Live Bangladesh Standard Time clock
+  // Live BST clock
   useEffect(() => {
     const tick = () => {
       try {
@@ -116,24 +198,37 @@ export function PortfolioApp() {
     return () => clearInterval(id);
   }, []);
 
-  // Spring-damped cursor-tracked project preview card on desktop
+  // Spring-damped cursor spotlight + project floating preview
   useEffect(() => {
+    const onPointerMove = (e: PointerEvent) => {
+      if (e.pointerType !== "mouse") return;
+      pointerTargetRef.current.x = e.clientX;
+      pointerTargetRef.current.y = e.clientY;
+    };
+    window.addEventListener("pointermove", onPointerMove, { passive: true });
+
     let rafId = 0;
     const loop = () => {
       const pt = pointerTargetRef.current;
-      pt.cx += (pt.x - pt.cx) * 0.12;
-      pt.cy += (pt.y - pt.cy) * 0.12;
+      pt.cx += (pt.x - pt.cx) * 0.11;
+      pt.cy += (pt.y - pt.cy) * 0.11;
       if (previewRef.current) {
-        previewRef.current.style.transform = `translate3d(${pt.cx + 24}px, ${pt.cy - 95}px, 0)`;
+        previewRef.current.style.transform = `translate3d(${pt.cx + 24}px, ${pt.cy - 92}px, 0)`;
+      }
+      if (spotlightRef.current) {
+        spotlightRef.current.style.setProperty("--sx", `${pt.cx}px`);
+        spotlightRef.current.style.setProperty("--sy", `${pt.cy}px`);
       }
       rafId = requestAnimationFrame(loop);
     };
     rafId = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(rafId);
+    return () => {
+      cancelAnimationFrame(rafId);
+      window.removeEventListener("pointermove", onPointerMove);
+    };
   }, []);
 
-  const handleAnchor = (e: React.MouseEvent<HTMLAnchorElement>, selector: string) => {
-    e.preventDefault();
+  const scrollToTarget = useCallback((selector: string) => {
     if (selector === "#home") {
       if (lenisRef.current) lenisRef.current.scrollTo(0);
       else window.scrollTo({ top: 0, behavior: "smooth" });
@@ -143,12 +238,56 @@ export function PortfolioApp() {
     if (!target) return;
     if (lenisRef.current) lenisRef.current.scrollTo(target as HTMLElement, { offset: -20 });
     else target.scrollIntoView({ behavior: "smooth" });
+  }, []);
+
+  const handleAnchor = (e: React.MouseEvent<HTMLAnchorElement>, selector: string) => {
+    e.preventDefault();
+    playTick();
+    scrollToTarget(selector);
   };
 
-  const copyEmail = () => {
+  const copyEmail = useCallback(() => {
     navigator.clipboard?.writeText(PROFILE.email).catch(() => {});
+    playTick();
     setCopied(true);
+    showToast(`Copied ${PROFILE.email}`);
     setTimeout(() => setCopied(false), 2200);
+  }, [playTick, showToast]);
+
+  const handleSetMood = useCallback(
+    (next: AccentMood) => {
+      setMood(next);
+      showToast(
+        next === "ice"
+          ? "Atmosphere: Midnight Ice"
+          : next === "brass"
+          ? "Atmosphere: Machined Brass"
+          : "Atmosphere: Cinema Crimson"
+      );
+    },
+    [showToast]
+  );
+
+  const handleSelectProject = useCallback(
+    (p: Project) => {
+      setFilter("all");
+      setOpenProjectId(p.id);
+      window.setTimeout(() => scrollToTarget(`#work-row-${p.id}`), 60);
+    },
+    [scrollToTarget]
+  );
+
+  const handlePortraitMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType !== "mouse") return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const nx = (e.clientX - rect.left) / rect.width;
+    const ny = (e.clientY - rect.top) / rect.height;
+    setTilt({
+      rx: (0.5 - ny) * 10,
+      ry: (nx - 0.5) * 11,
+      mx: nx * 100,
+      my: ny * 100,
+    });
   };
 
   const handleFormSubmit = (e: React.FormEvent) => {
@@ -165,15 +304,22 @@ export function PortfolioApp() {
       "_blank",
       "noopener,noreferrer"
     );
+    playTick();
     setSentNote(true);
+    showToast("Draft opened in your mail app");
     setFormState({ name: "", email: "", message: "" });
   };
 
   const visibleProjects =
     filter === "all" ? PROJECTS : PROJECTS.filter((p) => p.category === filter);
 
+  const dashOffset = RING_C * (1 - scrollPct / 100);
+
   return (
     <>
+      {/* Ambient cursor spotlight following mouse smoothly */}
+      <div ref={spotlightRef} className="cursor-spotlight" aria-hidden="true" />
+
       {/* Top Scroll Progress Hairline */}
       <div className="scroll-rail" aria-hidden="true">
         <div
@@ -202,20 +348,34 @@ export function PortfolioApp() {
             <a href="#contact" onClick={(e) => handleAnchor(e, "#contact")}>
               Contact
             </a>
+            <button
+              id="header-cmd-btn"
+              type="button"
+              className="header-cmd-key"
+              aria-label="Open command launcher"
+              onClick={() => {
+                playTick();
+                setCmdOpen(true);
+              }}
+            >
+              ⌘K
+            </button>
           </nav>
         </div>
       </header>
 
       <main>
-        {/* ─── Hero: Native-Retina WebGL Silk + Authentic Leica Studio Portrait ─── */}
+        {/* ─── Hero: Native-Retina WebGL Silk + 3D Tilt Smiling Portrait ─── */}
         <section id="home" className="hero">
-          <SilkField />
+          <SilkField mood={mood} />
           <div className="hero-fade" aria-hidden="true" />
 
           <div className="shell hero-grid">
             <div className="hero-copy">
               <p className="eyebrow reveal-up" style={{ animationDelay: "0.05s" }}>
-                {PROFILE.org} · EN-1
+                {bengali
+                  ? "নমস্কার · বাংলাদেশ নৌবাহিনী · EN-1"
+                  : `${PROFILE.org} · EN-1`}
               </p>
 
               <h1 className="hero-title">
@@ -232,8 +392,9 @@ export function PortfolioApp() {
               </h1>
 
               <p className="hero-sub reveal-up" style={{ animationDelay: "0.34s" }}>
-                Marine electrical technology &amp; full-stack web engineering —
-                building calm, fast, resilient digital products.
+                {bengali
+                  ? "মেরিন ইলেকট্রিক্যাল টেকনোলজি ও ফুল-স্ট্যাক ওয়েব ইঞ্জিনিয়ারিং — পরিচ্ছন্ন ও দ্রুত ডিজিটাল প্রোডাক্ট।"
+                  : "Marine electrical technology & full-stack web engineering — building calm, fast, resilient digital products."}
               </p>
 
               <div className="hero-actions reveal-up" style={{ animationDelay: "0.44s" }}>
@@ -242,10 +403,8 @@ export function PortfolioApp() {
                   href="#work"
                   className="btn-primary"
                   onClick={() => {
-                    const target = document.querySelector("#work");
-                    if (lenisRef.current && target) {
-                      lenisRef.current.scrollTo(target as HTMLElement);
-                    }
+                    playTick();
+                    scrollToTarget("#work");
                   }}
                 >
                   <span>Selected Work</span>
@@ -256,10 +415,8 @@ export function PortfolioApp() {
                   href="#contact"
                   className="btn-outline"
                   onClick={() => {
-                    const target = document.querySelector("#contact");
-                    if (lenisRef.current && target) {
-                      lenisRef.current.scrollTo(target as HTMLElement);
-                    }
+                    playTick();
+                    scrollToTarget("#contact");
                   }}
                 >
                   <span>Get in touch</span>
@@ -274,16 +431,43 @@ export function PortfolioApp() {
                 transform: `translate3d(0, ${heroParallax}px, 0)`,
               }}
             >
-              <div className="hero-portrait-frame">
+              <div
+                id="hero-portrait-card"
+                role="button"
+                tabIndex={0}
+                className="hero-portrait-frame"
+                aria-label="Portrait of Avishek Sarkar — click to cycle caption"
+                onPointerMove={handlePortraitMove}
+                onPointerLeave={() => setTilt({ rx: 0, ry: 0, mx: 50, my: 35 })}
+                onClick={() => {
+                  playTick();
+                  setNoteIdx((i) => (i + 1) % PORTRAIT_NOTES.length);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    setNoteIdx((i) => (i + 1) % PORTRAIT_NOTES.length);
+                  }
+                }}
+                style={
+                  {
+                    "--mx": `${tilt.mx}%`,
+                    "--my": `${tilt.my}%`,
+                    transform: `perspective(1000px) rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg)`,
+                  } as React.CSSProperties
+                }
+              >
                 <img
                   src={PROFILE.portrait}
-                  alt="Studio portrait of Avishek Sarkar"
-                  width={840}
-                  height={1120}
+                  alt="Smiling portrait of Avishek Sarkar"
+                  width={761}
+                  height={944}
                   fetchPriority="high"
                   decoding="async"
                 />
+                <div className="portrait-glint" aria-hidden="true" />
                 <div className="portrait-edge" aria-hidden="true" />
+                <span className="portrait-note">{PORTRAIT_NOTES[noteIdx]}</span>
               </div>
             </div>
           </div>
@@ -322,10 +506,6 @@ export function PortfolioApp() {
         <section
           id="work"
           className="section"
-          onPointerMove={(e) => {
-            pointerTargetRef.current.x = e.clientX;
-            pointerTargetRef.current.y = e.clientY;
-          }}
           onPointerLeave={() => setHoveredProject(null)}
         >
           <div className="shell">
@@ -345,6 +525,7 @@ export function PortfolioApp() {
                     className="filter-tab"
                     data-active={filter === f.id}
                     onClick={() => {
+                      playTick();
                       setFilter(f.id);
                       setHoveredProject(null);
                     }}
@@ -375,9 +556,10 @@ export function PortfolioApp() {
                       type="button"
                       className="work-trigger"
                       aria-expanded={isOpen}
-                      onClick={() =>
-                        setOpenProjectId(isOpen ? null : project.id)
-                      }
+                      onClick={() => {
+                        playTick();
+                        setOpenProjectId(isOpen ? null : project.id);
+                      }}
                     >
                       <span className="work-idx">{project.index}</span>
                       <span className="work-name">{project.title}</span>
@@ -438,15 +620,13 @@ export function PortfolioApp() {
             aria-hidden="true"
           >
             {hoveredProject && (
-              <img
-                src={hoveredProject.image}
-                alt=""
-                width={320}
-                height={180}
-              />
+              <img src={hoveredProject.image} alt="" width={320} height={180} />
             )}
           </div>
         </section>
+
+        {/* ─── Velocity-Reactive Quiet Discipline Ticker ─── */}
+        <VelocityMarquee velocityRef={velocityRef} />
 
         {/* ─── About, Experience & Capabilities ─── */}
         <section id="about" className="section">
@@ -606,17 +786,115 @@ export function PortfolioApp() {
           <span>
             © {new Date().getFullYear()} {PROFILE.name} ({PROFILE.shortName})
           </span>
-          <span className="footer-clock">{Math.round(scrollPct)}% · {bstTime}</span>
+
+          <div className="footer-mood-dots" aria-label="Switch atmosphere mood">
+            {(["ice", "brass", "crimson"] as AccentMood[]).map((m) => (
+              <button
+                key={m}
+                id={`mood-dot-${m}`}
+                type="button"
+                className="mood-dot"
+                data-mood={m}
+                data-active={mood === m}
+                aria-label={`Switch atmosphere to ${m}`}
+                title={`Atmosphere: ${m}`}
+                onClick={() => {
+                  playTick();
+                  handleSetMood(m);
+                }}
+              />
+            ))}
+            <button
+              type="button"
+              className="footer-lang-btn"
+              onClick={() => {
+                playTick();
+                setBengali((b) => !b);
+                showToast(!bengali ? "Greeting: বাংলা" : "Greeting: English");
+              }}
+            >
+              {bengali ? "EN" : "বাংলা"}
+            </button>
+          </div>
+
           <a
             href="#home"
             className="text-link"
             onClick={(e) => handleAnchor(e, "#home")}
           >
-            <span>Back to top</span>
+            <span>{Math.round(scrollPct)}% · {bstTime}</span>
             <ArrowUp size={13} />
           </a>
         </div>
       </footer>
+
+      {/* Floating Circular Scroll-Progress Ring */}
+      <button
+        id="scroll-ring-btn"
+        type="button"
+        className="scroll-ring-btn"
+        data-visible={scrolled}
+        aria-label="Scroll back to top"
+        onClick={() => {
+          playTick();
+          scrollToTarget("#home");
+        }}
+      >
+        <svg viewBox="0 0 40 40" width="40" height="40" aria-hidden="true">
+          <circle
+            cx="20"
+            cy="20"
+            r={RING_R}
+            fill="none"
+            stroke="rgba(244,245,247,0.14)"
+            strokeWidth="2"
+          />
+          <circle
+            cx="20"
+            cy="20"
+            r={RING_R}
+            fill="none"
+            stroke="var(--accent)"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeDasharray={RING_C}
+            strokeDashoffset={dashOffset}
+            transform="rotate(-90 20 20)"
+          />
+        </svg>
+        <ArrowUp size={14} className="scroll-ring-arrow" />
+      </button>
+
+      {/* Hidden Cmd+K Command Launcher */}
+      <CommandLauncher
+        open={cmdOpen}
+        onClose={() => setCmdOpen(false)}
+        mood={mood}
+        onSetMood={handleSetMood}
+        soundOn={soundOn}
+        onToggleSound={() => {
+          setSoundOn((s) => {
+            showToast(!s ? "Subtle UI ticks enabled" : "UI ticks muted");
+            return !s;
+          });
+        }}
+        bengali={bengali}
+        onToggleLang={() => {
+          setBengali((b) => !b);
+          showToast(!bengali ? "Greeting: বাংলা" : "Greeting: English");
+        }}
+        onNavigate={scrollToTarget}
+        onSelectProject={handleSelectProject}
+        onCopyEmail={copyEmail}
+        onTick={playTick}
+      />
+
+      {toast && (
+        <div className="toast-mini" role="status" aria-live="polite">
+          <Check size={13} />
+          <span>{toast}</span>
+        </div>
+      )}
     </>
   );
 }

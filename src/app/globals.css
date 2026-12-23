@@ -3,7 +3,8 @@
    Deep Midnight Obsidian-Navy · Warm Ivory · Ice Signal & Machined Brass
    ═══════════════════════════════════════════════════════════════════════════ */
 
-:root {
+:root,
+[data-mood="ice"] {
   --bg: #05070d;
   --bg-elevated: #0a0f1a;
   --ink: #f4f5f7;
@@ -11,9 +12,26 @@
   --ink-muted: #616b7b;
   --accent: #7fd3ff;
   --brass: #ebb66a;
+  --spot: rgba(127, 211, 255, 0.085);
   --line: rgba(244, 245, 247, 0.1);
   --line-strong: rgba(244, 245, 247, 0.22);
   color-scheme: dark;
+}
+
+[data-mood="brass"] {
+  --bg: #080705;
+  --bg-elevated: #120f0b;
+  --accent: #f0bc70;
+  --brass: #f0bc70;
+  --spot: rgba(240, 188, 112, 0.09);
+}
+
+[data-mood="crimson"] {
+  --bg: #080406;
+  --bg-elevated: #14090d;
+  --accent: #ea5a62;
+  --brass: #f0b284;
+  --spot: rgba(234, 90, 98, 0.095);
 }
 
 *,
@@ -895,5 +913,341 @@ textarea {
   .reveal-up {
     opacity: 1 !important;
     transform: none !important;
+  }
+}
+
+/* ─── Ambient Cursor Spotlight ─────────────────────────────────────────── */
+.cursor-spotlight {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: radial-gradient(
+    520px circle at var(--sx, 50%) var(--sy, 35%),
+    var(--spot),
+    transparent 65%
+  );
+  transition: background 0.4s ease;
+}
+
+.header-cmd-key {
+  font-family: var(--font-mono), monospace;
+  font-size: 0.7rem;
+  letter-spacing: 0.04em;
+  padding: 4px 9px;
+  border-radius: 7px;
+  border: 1px solid var(--line-strong);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--ink-secondary);
+  cursor: pointer;
+  transition: border-color 0.2s ease, color 0.2s ease, background-color 0.2s ease;
+}
+
+.header-cmd-key:hover {
+  border-color: var(--accent);
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+/* ─── 3D Tilt Portrait Glint & Interactive Caption ─────────────────────── */
+.hero-portrait-frame {
+  cursor: pointer;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.3s ease;
+  transform-style: preserve-3d;
+}
+
+.hero-portrait-frame:hover {
+  border-color: var(--accent);
+}
+
+.portrait-glint {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    320px circle at var(--mx, 50%) var(--my, 35%),
+    rgba(255, 255, 255, 0.16),
+    transparent 65%
+  );
+  opacity: 0;
+  transition: opacity 0.28s ease;
+}
+
+.hero-portrait-frame:hover .portrait-glint {
+  opacity: 1;
+}
+
+.portrait-note {
+  position: absolute;
+  left: 14px;
+  bottom: 14px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: rgba(5, 7, 13, 0.68);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(12px);
+  font-family: var(--font-mono), monospace;
+  font-size: 0.67rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink);
+  pointer-events: none;
+}
+
+/* ─── Scroll-Velocity Ticker Marquee ───────────────────────────────────── */
+.marquee-band {
+  border-top: 1px solid var(--line);
+  padding: 20px 0;
+  overflow: hidden;
+  user-select: none;
+}
+
+.marquee-track {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+}
+
+.marquee-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 26px;
+  padding-right: 26px;
+  font-family: var(--font-display), sans-serif;
+  font-size: clamp(0.95rem, 1.4vw, 1.15rem);
+  font-weight: 500;
+  letter-spacing: -0.015em;
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+
+.marquee-dot {
+  color: var(--accent);
+}
+
+/* ─── Footer Mood Dots & Language Switch ───────────────────────────────── */
+.footer-mood-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.mood-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 255, 255, 0.25);
+  cursor: pointer;
+  padding: 0;
+  transition: transform 0.2s ease, border-color 0.2s ease;
+}
+
+.mood-dot[data-mood="ice"] {
+  background: #7fd3ff;
+}
+
+.mood-dot[data-mood="brass"] {
+  background: #f0bc70;
+}
+
+.mood-dot[data-mood="crimson"] {
+  background: #ea5a62;
+}
+
+.mood-dot[data-active="true"],
+.mood-dot:hover {
+  transform: scale(1.25);
+  border-color: #fff;
+}
+
+.footer-lang-btn {
+  margin-left: 6px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: transparent;
+  font-family: var(--font-mono), monospace;
+  font-size: 0.68rem;
+  color: var(--ink-secondary);
+  cursor: pointer;
+}
+
+.footer-lang-btn:hover {
+  color: var(--ink);
+  border-color: var(--accent);
+}
+
+/* ─── Floating Scroll-Progress Ring ────────────────────────────────────── */
+.scroll-ring-btn {
+  position: fixed;
+  right: 22px;
+  bottom: 22px;
+  z-index: 115;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(5, 7, 13, 0.8);
+  backdrop-filter: blur(14px);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  opacity: 0;
+  transform: translateY(10px) scale(0.92);
+  pointer-events: none;
+  transition: opacity 0.28s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.scroll-ring-btn[data-visible="true"] {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  pointer-events: auto;
+}
+
+.scroll-ring-btn svg {
+  position: absolute;
+  inset: 0;
+}
+
+.scroll-ring-arrow {
+  position: relative;
+  color: var(--ink);
+}
+
+/* ─── Minimal Cmd+K Command Launcher ───────────────────────────────────── */
+.cmd-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 250;
+  background: rgba(4, 6, 11, 0.72);
+  backdrop-filter: blur(10px);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: min(14vh, 110px) 16px 24px;
+}
+
+.cmd-modal {
+  width: min(520px, 100%);
+  border-radius: 18px;
+  border: 1px solid var(--line-strong);
+  background: rgba(10, 14, 23, 0.96);
+  box-shadow: 0 32px 90px rgba(0, 0, 0, 0.8);
+  overflow: hidden;
+}
+
+.cmd-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 15px 18px;
+  border-bottom: 1px solid var(--line);
+}
+
+.cmd-search {
+  flex: 1;
+  background: transparent;
+  border: none;
+  outline: none;
+  font-size: 0.96rem;
+  color: var(--ink);
+}
+
+.cmd-esc {
+  font-family: var(--font-mono), monospace;
+  font-size: 0.66rem;
+  color: var(--ink-muted);
+}
+
+.cmd-items {
+  max-height: 340px;
+  overflow-y: auto;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.cmd-row {
+  width: 100%;
+  border: none;
+  background: transparent;
+  border-radius: 10px;
+  padding: 10px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 0.88rem;
+  color: var(--ink-secondary);
+  cursor: pointer;
+  text-align: left;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.cmd-row:hover,
+.cmd-row[data-active="true"] {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--ink);
+}
+
+.cmd-row-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.cmd-group {
+  font-family: var(--font-mono), monospace;
+  font-size: 0.64rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--ink-muted);
+}
+
+.cmd-empty {
+  padding: 24px 12px;
+  text-align: center;
+  font-size: 0.86rem;
+  color: var(--ink-muted);
+}
+
+/* ─── Minimal Top Toast ────────────────────────────────────────────────── */
+.toast-mini {
+  position: fixed;
+  top: 78px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 260;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #05070d;
+  font-size: 0.82rem;
+  font-weight: 500;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+}
+
+@media (max-width: 600px) {
+  .header-nav {
+    gap: 14px;
+    font-size: 0.82rem;
+  }
+
+  .header-cmd-key {
+    display: none;
+  }
+
+  .cursor-spotlight {
+    display: none;
+  }
+
+  .scroll-ring-btn {
+    right: 14px;
+    bottom: 14px;
   }
 }

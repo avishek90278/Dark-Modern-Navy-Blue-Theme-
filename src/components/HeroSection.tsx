@@ -167,8 +167,11 @@ export function HeroSection({ theme, blackout, onJumpLab }: HeroSectionProps) {
                     key={pillar.id}
                     src={pillar.image}
                     alt={pillar.imageAlt}
-                    width={960}
-                    height={1280}
+                    width={720}
+                    height={960}
+                    loading={idx === 0 ? "eager" : "lazy"}
+                    fetchPriority={idx === 0 ? "high" : "low"}
+                    decoding="async"
                     className="monolith-layer-img"
                     aria-hidden={!isCurrent}
                     initial={false}

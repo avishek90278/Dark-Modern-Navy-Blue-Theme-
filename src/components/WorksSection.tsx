@@ -110,8 +110,9 @@ export function WorksSection({
                 <img
                   src={project.image}
                   alt={project.imageAlt}
-                  width={1344}
-                  height={756}
+                  width={960}
+                  height={540}
+                  decoding="async"
                 />
                 <span className="work-index">{project.index}</span>
               </div>

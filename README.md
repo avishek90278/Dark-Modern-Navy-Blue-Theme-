@@ -1,14 +1,19 @@
-# Avishek Sarkar — Minimal Scroll-Cinema Portfolio
+# Avishek Sarkar — Portfolio
 
-A minimal, high-contrast Next.js 15 portfolio built around a smooth 240-frame scroll-scrubbed portrait canvas sequence starting at frame `001`, tuned for instant opening and zero-config Vercel deployment.
+Minimal, high-craft Next.js 15 portfolio engineered for instant Retina sharpness and smooth inertial scrolling — built to deploy directly on **Vercel**.
 
-## Architecture
+## Highlights
 
-- **Ultra-light JS bundle** — Zero heavy animation libraries; damped `requestAnimationFrame` inertia with sub-frame alpha cross-blending renders 240 `1280×720` WebP frames (`4.1 MB` total, down from ~80 MB raw JPEGs).
-- **3-Phase Progressive Loader** — Frame `001` paints immediately, keyframes fill in first for instant scrubbing, and the remaining frames stream seamlessly in the background.
-- **Minimal Editorial Layout** — Calm single-column expandable Works index, Bangladesh Navy / NIT / DevsAround credentials ledger, motto, and direct contact.
+- **Lenis Smooth Scrolling** — Inertial wheel and anchor navigation with live hairline scroll progress.
+- **Native-Retina WebGL Fluid Shader** (`SilkField.tsx`) — GPU domain-warped dark silk ripples reacting to cursor movement, clicks, and scroll depth (zero blurry compressed video frames; auto-pauses off-screen).
+- **Authentic Studio Portrait** — Art-directed directly from Avishek's real photograph (`36 KB` WebP).
+- **Scroll-Linked Manifesto Reveal** (`ManifestoReveal.tsx`) — Word-by-word luminance reveal driven by scroll position.
+- **Interactive Selected Works** — Filterable editorial index with smooth CSS Grid accordions, spring-damped desktop hover preview cards, and direct GitHub / live links.
+- **Verified Experience & Practical Contact** — Bangladesh Navy EN-1 (Batch 2019/B), NIT Marine Electrical Technology diploma, DevsAround (2024–2025), certifications, stack, off-duty interests, copy-email button, and mail composer.
 
-## Development & Deploy
+## Stack & Commands
+
+- Next.js 15 (App Router) · React 19 · TypeScript · Vanilla CSS · Lenis · WebGL
 
 ```bash
 npm install
@@ -16,5 +21,3 @@ npm run dev
 npm run lint
 npm run build
 ```
-
-Push to `main` on GitHub and deploy directly on **Vercel** (`vercel.json` configures Next.js preset, 1-year immutable frame caching, and security headers).

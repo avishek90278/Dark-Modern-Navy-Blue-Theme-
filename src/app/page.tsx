@@ -1,5 +1,5 @@
-import { PortfolioView } from "@/components/PortfolioView";
+import { PortfolioApp } from "@/components/PortfolioApp";
 
 export default function HomePage() {
-  return <PortfolioView />;
+  return <PortfolioApp />;
 }

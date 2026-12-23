@@ -36,25 +36,25 @@ export const metadata: Metadata = {
   title: "Avishek Sarkar — Bangladesh Navy EN-1 & Full-Stack Developer",
   icons: { icon: "/icon.svg" },
   description:
-    "Minimal scroll-driven portfolio of Avishek Sarkar (Avi) — Bangladesh Navy EN-1, Marine Electrical Technology scholar at NIT, and full-stack web developer.",
+    "Portfolio of Avishek Sarkar (Avi) — Bangladesh Navy EN-1 (Batch 2019/B), Marine Electrical Technology scholar at NIT, and full-stack web developer.",
   openGraph: {
     type: "website",
     title: "Avishek Sarkar (Avi)",
     description:
       "Discipline builds character, knowledge builds capability, and innovation builds the future.",
-    images: ["/frames/001.webp"],
+    images: ["/images/avishek-portrait.webp"],
   },
   twitter: {
     card: "summary_large_image",
     title: "Avishek Sarkar (Avi)",
     description:
-      "Bangladesh Navy EN-1 · Marine Electrical Technology · Full-Stack Developer.",
-    images: ["/frames/001.webp"],
+      "Marine electrical technology & full-stack web engineering.",
+    images: ["/images/avishek-portrait.webp"],
   },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#060406",
+  themeColor: "#05070d",
   width: "device-width",
   initialScale: 1,
 };

@@ -1,35 +1,20 @@
-# Avishek Sarkar — Portfolio & Signal Lab
+# Avishek Sarkar — Minimal Scroll-Cinema Portfolio
 
-Interactive 2027 edition of Avishek Sarkar's portfolio — combining Bangladesh Coast Guard marine electrical engineering with full-stack web development, AI automation, and playable creative experiments.
+A minimal, high-contrast Next.js 15 portfolio built around a smooth 240-frame scroll-scrubbed portrait canvas sequence starting at frame `001`, tuned for instant opening and zero-config Vercel deployment.
 
-## Stack
+## Architecture
 
-- **Next.js 15 (App Router)** + **React 19** + **TypeScript**
-- **Vanilla CSS Design System** (`src/app/globals.css`) with 3 curated lighting modes:
-  - **Abyssal Navy** (default dark maritime theme)
-  - **Chartroom Daylight** (warm editorial paper light mode)
-  - **Bridge Night-Vision** (low-light watch red/amber mode)
-- **WebGL Bathymetric Shader** (`OceanCanvas.tsx`) with click ripples and Canvas2D fallback
-- **Framer Motion** spring transitions & scroll-linked reveals
-- **Web Audio API Synthesizer** (`src/lib/sound.ts`, opt-in toggle)
+- **Ultra-light JS bundle** — Zero heavy animation libraries; damped `requestAnimationFrame` inertia with sub-frame alpha cross-blending renders 240 `1280×720` WebP frames (`4.1 MB` total, down from ~80 MB raw JPEGs).
+- **3-Phase Progressive Loader** — Frame `001` paints immediately, keyframes fill in first for instant scrubbing, and the remaining frames stream seamlessly in the background.
+- **Minimal Editorial Layout** — Calm single-column expandable Works index, Bangladesh Navy / NIT / DevsAround credentials ledger, motto, and direct contact.
 
-## Interactive Features
-
-- **The Signal Lab** (`#lab`):
-  - **Power Bus Simulator** — Toggle shipboard breakers (`BUS-00` through `CB-05`); cutting Main Generator triggers a global *Dark Ship* auxiliary battery state.
-  - **Sonar Radar Sweep** — Click anywhere on the rotating phosphor dial to transmit acoustic pings and open project case studies.
-  - **Pixel Studio** — Draw light ribbons with symmetry (`1×`, `2×`, `4×`), switch palettes, and export your artwork as PNG.
-  - **`avi://shell` Terminal** — Run commands (`help`, `whoami`, `projects`, `open examlense`, `theme daylight`, `ship`, `ping`, `blackout`, `copy`).
-- **Command Palette (`⌘K` / `Ctrl+K`)** — Jump anywhere, launch lab experiments, toggle lighting modes, or mute audio.
-- **Filterable Selected Works** — Custom glass renders with slide-over Case Study drawers.
-
-## Development & Vercel Deployment
+## Development & Deploy
 
 ```bash
 npm install
-npm run dev      # Local development server
-npm run lint     # TypeScript strict check
-npm run build    # Production build
+npm run dev
+npm run lint
+npm run build
 ```
 
-Push to GitHub and import into **Vercel** — zero extra configuration required. The original static HTML/CSS/JS version remains preserved in git history.
+Push to `main` on GitHub and deploy directly on **Vercel** (`vercel.json` configures Next.js preset, 1-year immutable frame caching, and security headers).
